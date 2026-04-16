@@ -1,0 +1,15 @@
+{
+  "Information": [
+    "This file provides default values for the deployment wizard inside Visual Studio and the AWS Lambda .NET tools (dotnet-lambda).",
+    "To deploy: `dotnet tool install -g Amazon.Lambda.Tools` y luego `dotnet lambda deploy-function AutosApi`."
+  ],
+  "profile": "default",
+  "region": "us-east-1",
+  "configuration": "Release",
+  "function-runtime": "dotnet10",
+  "function-memory-size": 512,
+  "function-timeout": 30,
+  "function-handler": "AutosApi",
+  "function-name": "AutosApi",
+  "framework": "net10.0"
+}
