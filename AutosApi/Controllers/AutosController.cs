@@ -1,5 +1,5 @@
 using AutosApi.DTOs;
-using AutosApi.Models;
+using AutosApi.Mappers;
 using AutosApi.Repositories;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,7 +19,7 @@ public class AutosController : ControllerBase
     public async Task<ActionResult<IEnumerable<AutoDto>>> GetAll(CancellationToken ct)
     {
         var autos = await _repo.GetAllAsync(ct);
-        return Ok(autos.Select(ToDto));
+        return Ok(autos.Select(a => a.ToDto()));
     }
 
     [HttpGet("{id:int}")]
@@ -28,8 +28,7 @@ public class AutosController : ControllerBase
     public async Task<ActionResult<AutoDto>> GetById(int id, CancellationToken ct)
     {
         var auto = await _repo.GetByIdAsync(id, ct);
-        if (auto is null) return NotFound();
-        return Ok(ToDto(auto));
+        return auto is null ? NotFound() : Ok(auto.ToDto());
     }
 
     [HttpPost]
@@ -37,9 +36,9 @@ public class AutosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AutoDto>> Create([FromBody] AutoDto dto, CancellationToken ct)
     {
-        var auto = ToEntity(dto);
+        var auto = dto.ToEntity();
         await _repo.CreateAsync(auto, ct);
-        return CreatedAtAction(nameof(GetById), new { id = auto.Id }, ToDto(auto));
+        return CreatedAtAction(nameof(GetById), new { id = auto.Id }, auto.ToDto());
     }
 
     [HttpPut("{id:int}")]
@@ -48,7 +47,7 @@ public class AutosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromBody] AutoDto dto, CancellationToken ct)
     {
-        var auto = ToEntity(dto);
+        var auto = dto.ToEntity();
         auto.Id = id;
 
         var updated = await _repo.UpdateAsync(auto, ct);
@@ -63,30 +62,4 @@ public class AutosController : ControllerBase
         var deleted = await _repo.DeleteAsync(id, ct);
         return deleted ? NoContent() : NotFound();
     }
-
-    private static AutoDto ToDto(Auto a) => new()
-    {
-        Id = a.Id,
-        Marca = a.Marca,
-        Modelo = a.Modelo,
-        Anio = a.Anio,
-        TipoAuto = a.TipoAuto,
-        CantidadAsientos = a.CantidadAsientos,
-        Color = a.Color,
-        Precio = a.Precio,
-        Activo = a.Activo,
-        FechaCreacion = a.FechaCreacion
-    };
-
-    private static Auto ToEntity(AutoDto d) => new()
-    {
-        Marca = d.Marca,
-        Modelo = d.Modelo,
-        Anio = d.Anio,
-        TipoAuto = d.TipoAuto,
-        CantidadAsientos = d.CantidadAsientos,
-        Color = d.Color,
-        Precio = d.Precio,
-        Activo = d.Activo
-    };
 }
