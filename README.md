@@ -1,33 +1,33 @@
 # AutosApi — Backend (.NET 10)
 
-API REST con CRUD sobre la tabla `Autos`, desarrollada en **.NET 10** con **Dapper** sobre **SQL Server** y organizada con una capa **Repository**. Forma parte del caso de uso técnico para INNOVA.
+API REST con CRUD sobre la tabla `Autos`, desarrollada en **.NET 10** con **Dapper** sobre **SQL Server**.
 
 ## Stack
 
 - .NET 10 (ASP.NET Core Web API, controllers)
-- [Dapper](https://github.com/DapperLib/Dapper) 2.x como micro-ORM (SQL explícito, sin magia)
+- `Dapper` 2.x como micro-ORM
 - `Microsoft.Data.SqlClient` como proveedor SQL Server
-- Swagger (Swashbuckle) para exploración de endpoints
-- `Amazon.Lambda.AspNetCoreServer.Hosting` (configuración lista para AWS Lambda, no desplegado)
+- Swagger para exploración de endpoints
+- `Amazon.Lambda.AspNetCoreServer.Hosting` (configuración lista para AWS Lambda)
 
 ## Arquitectura
 
 ```
-HTTP → Controller → Repository (Dapper + SqlConnection) → SQL Server
+HTTP → Controller → Repository (Dapper) → SQL Server
                        ↑
-                    IAutoRepository (interfaz)
+              IAutoRepository (interfaz)
 ```
 
 - **Controller** (`AutosController`): traduce HTTP ↔ DTO, delega al repositorio.
 - **Repository** (`IAutoRepository` + `AutoRepository`): encapsula todo el acceso a datos y el SQL.
-- **DTO** (`AutoDto`): contrato público del API (evita over-posting y desacopla el contrato de la tabla).
-- **Entity** (`Auto`): POCO que se mapea 1-a-1 con la fila de la tabla.
+- **DTO** (`AutoDto`): contrato público del API.
+- **Entity** (`Auto`): se mapea con la tabla.
 
 ## Requisitos previos
 
-- SDK de [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)
+- SDK de .NET 10
 - SQL Server local (en este caso, instancia `localhost\MSSQLSERVER04`)
-- Herramienta SQL (SSMS, Azure Data Studio o `sqlcmd`)
+- Herramienta SQL (SSMS o `sqlcmd`)
 
 ## Puesta en marcha local
 
@@ -41,7 +41,7 @@ sqlcmd -S "localhost\MSSQLSERVER04" -E -i ".\scripts\create-database.sql"
 
 O bien abrirlo desde SSMS y ejecutarlo. Esto crea la base `AutosDb`, la tabla `Autos` e inserta 5 registros de prueba.
 
-### 2. Ajustar cadena de conexión (si es necesario)
+### 2. Ajustar cadena de conexión
 
 `AutosApi/appsettings.json` trae por defecto:
 
@@ -69,28 +69,32 @@ Al arrancar en Development se abre **Swagger UI** en `/swagger`.
 
 Todos bajo `/api/autos`:
 
-| Método | Ruta                 | Descripción                     | Respuesta OK |
-|--------|----------------------|----------------------------------|--------------|
-| GET    | `/api/autos`         | Lista todos los autos           | 200          |
-| GET    | `/api/autos/{id}`    | Obtiene un auto por id          | 200 / 404    |
-| POST   | `/api/autos`         | Crea un auto                    | 201          |
-| PUT    | `/api/autos/{id}`    | Actualiza un auto existente     | 204 / 404    |
-| DELETE | `/api/autos/{id}`    | Elimina un auto                 | 204 / 404    |
+
+| Método | Ruta              | Descripción                 | Respuesta OK |
+| ------ | ----------------- | --------------------------- | ------------ |
+| GET    | `/api/autos`      | Lista todos los autos       | 200          |
+| GET    | `/api/autos/{id}` | Obtiene un auto por id      | 200 / 404    |
+| POST   | `/api/autos`      | Crea un auto                | 201          |
+| PUT    | `/api/autos/{id}` | Actualiza un auto existente | 204 / 404    |
+| DELETE | `/api/autos/{id}` | Elimina un auto             | 204 / 404    |
+
 
 ### Contrato `AutoDto`
 
-| Campo             | Tipo          | En POST        | En GET         | Restricciones                 |
-|-------------------|---------------|----------------|----------------|-------------------------------|
-| id                | int?          | ignorado       | siempre        | autogenerado                 |
-| marca             | string(50)    | requerido      | siempre        |                              |
-| modelo            | string(50)    | requerido      | siempre        |                              |
-| anio              | int           | requerido      | siempre        | 1900–2100                   |
-| tipoAuto          | string(30)    | requerido      | siempre        |                              |
-| cantidadAsientos  | int           | requerido      | siempre        | 1–20                        |
-| color             | string(30)    | requerido      | siempre        |                              |
-| precio            | decimal       | requerido      | siempre        | ≥ 0                         |
-| activo            | bool          | default true   | siempre        |                              |
-| fechaCreacion     | DateTime?     | ignorado       | siempre        | generada por SQL Server       |
+
+| Campo            | Tipo       | En POST      | En GET  | Restricciones           |
+| ---------------- | ---------- | ------------ | ------- | ----------------------- |
+| id               | int?       | ignorado     | siempre | autogenerado            |
+| marca            | string(50) | requerido    | siempre |                         |
+| modelo           | string(50) | requerido    | siempre |                         |
+| anio             | int        | requerido    | siempre | 1900–2100               |
+| tipoAuto         | string(30) | requerido    | siempre |                         |
+| cantidadAsientos | int        | requerido    | siempre | 1–20                    |
+| color            | string(30) | requerido    | siempre |                         |
+| precio           | decimal    | requerido    | siempre | ≥ 0                     |
+| activo           | bool       | default true | siempre |                         |
+| fechaCreacion    | DateTime?  | ignorado     | siempre | generada por SQL Server |
+
 
 ## Postman Collection
 
@@ -99,7 +103,6 @@ Ubicación: `postman/AutosApi.postman_collection.json`
 Variables:
 
 - `baseUrl` → `http://localhost:5086`
-- `autoId`  → `1`
 
 Importar en Postman con **Import → File**.
 
@@ -119,32 +122,3 @@ cd AutosApi
 dotnet lambda deploy-function AutosApi
 ```
 
-## Estructura del proyecto
-
-```
-backend-autos-api/
-├── AutosApi/
-│   ├── Controllers/AutosController.cs
-│   ├── Repositories/
-│   │   ├── IAutoRepository.cs
-│   │   └── AutoRepository.cs          (Dapper + SqlConnection)
-│   ├── DTOs/AutoDto.cs                 (DTO único con Id? nullable)
-│   ├── Models/Auto.cs                  (POCO de la entidad)
-│   ├── Properties/launchSettings.json
-│   ├── Program.cs
-│   ├── appsettings.json
-│   ├── appsettings.Development.json
-│   ├── aws-lambda-tools-defaults.json
-│   └── AutosApi.csproj
-├── scripts/create-database.sql
-├── postman/AutosApi.postman_collection.json
-└── README.md
-```
-
-## Entregables
-
-- [x] Código fuente del API (.NET 10 + Dapper)
-- [x] Script de creación de BD (`scripts/create-database.sql`)
-- [x] Postman Collection (`postman/AutosApi.postman_collection.json`)
-- [x] Configuración AWS Lambda (deseable)
-- [x] README
