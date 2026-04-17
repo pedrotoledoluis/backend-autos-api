@@ -1,8 +1,7 @@
-using AutosApi.Data;
 using AutosApi.DTOs;
 using AutosApi.Models;
+using AutosApi.Repositories;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace AutosApi.Controllers;
 
@@ -11,93 +10,83 @@ namespace AutosApi.Controllers;
 [Produces("application/json")]
 public class AutosController : ControllerBase
 {
-    private readonly AutosDbContext _db;
+    private readonly IAutoRepository _repo;
 
-    public AutosController(AutosDbContext db) => _db = db;
+    public AutosController(IAutoRepository repo) => _repo = repo;
 
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<AutoReadDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<AutoReadDto>>> GetAll()
+    [ProducesResponseType(typeof(IEnumerable<AutoDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<AutoDto>>> GetAll(CancellationToken ct)
     {
-        var autos = await _db.Autos
-            .AsNoTracking()
-            .OrderBy(a => a.Id)
-            .Select(a => ToReadDto(a))
-            .ToListAsync();
-
-        return Ok(autos);
+        var autos = await _repo.GetAllAsync(ct);
+        return Ok(autos.Select(ToDto));
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(AutoReadDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AutoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<AutoReadDto>> GetById(int id)
+    public async Task<ActionResult<AutoDto>> GetById(int id, CancellationToken ct)
     {
-        var auto = await _db.Autos.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+        var auto = await _repo.GetByIdAsync(id, ct);
         if (auto is null) return NotFound();
-        return Ok(ToReadDto(auto));
+        return Ok(ToDto(auto));
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(AutoReadDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(AutoDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<AutoReadDto>> Create([FromBody] AutoWriteDto dto)
+    public async Task<ActionResult<AutoDto>> Create([FromBody] AutoDto dto, CancellationToken ct)
     {
-        var auto = new Auto
-        {
-            Marca = dto.Marca,
-            Modelo = dto.Modelo,
-            Anio = dto.Anio,
-            TipoAuto = dto.TipoAuto,
-            CantidadAsientos = dto.CantidadAsientos,
-            Color = dto.Color,
-            Precio = dto.Precio,
-            Activo = dto.Activo,
-            FechaCreacion = DateTime.UtcNow
-        };
-
-        _db.Autos.Add(auto);
-        await _db.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(GetById), new { id = auto.Id }, ToReadDto(auto));
+        var auto = ToEntity(dto);
+        await _repo.CreateAsync(auto, ct);
+        return CreatedAtAction(nameof(GetById), new { id = auto.Id }, ToDto(auto));
     }
 
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(int id, [FromBody] AutoWriteDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] AutoDto dto, CancellationToken ct)
     {
-        var auto = await _db.Autos.FirstOrDefaultAsync(a => a.Id == id);
-        if (auto is null) return NotFound();
+        var auto = ToEntity(dto);
+        auto.Id = id;
 
-        auto.Marca = dto.Marca;
-        auto.Modelo = dto.Modelo;
-        auto.Anio = dto.Anio;
-        auto.TipoAuto = dto.TipoAuto;
-        auto.CantidadAsientos = dto.CantidadAsientos;
-        auto.Color = dto.Color;
-        auto.Precio = dto.Precio;
-        auto.Activo = dto.Activo;
-
-        await _db.SaveChangesAsync();
-        return NoContent();
+        var updated = await _repo.UpdateAsync(auto, ct);
+        return updated ? NoContent() : NotFound();
     }
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        var auto = await _db.Autos.FirstOrDefaultAsync(a => a.Id == id);
-        if (auto is null) return NotFound();
-
-        _db.Autos.Remove(auto);
-        await _db.SaveChangesAsync();
-        return NoContent();
+        var deleted = await _repo.DeleteAsync(id, ct);
+        return deleted ? NoContent() : NotFound();
     }
 
-    private static AutoReadDto ToReadDto(Auto a) => new(
-        a.Id, a.Marca, a.Modelo, a.Anio, a.TipoAuto,
-        a.CantidadAsientos, a.Color, a.Precio, a.Activo, a.FechaCreacion);
+    private static AutoDto ToDto(Auto a) => new()
+    {
+        Id = a.Id,
+        Marca = a.Marca,
+        Modelo = a.Modelo,
+        Anio = a.Anio,
+        TipoAuto = a.TipoAuto,
+        CantidadAsientos = a.CantidadAsientos,
+        Color = a.Color,
+        Precio = a.Precio,
+        Activo = a.Activo,
+        FechaCreacion = a.FechaCreacion
+    };
+
+    private static Auto ToEntity(AutoDto d) => new()
+    {
+        Marca = d.Marca,
+        Modelo = d.Modelo,
+        Anio = d.Anio,
+        TipoAuto = d.TipoAuto,
+        CantidadAsientos = d.CantidadAsientos,
+        Color = d.Color,
+        Precio = d.Precio,
+        Activo = d.Activo
+    };
 }

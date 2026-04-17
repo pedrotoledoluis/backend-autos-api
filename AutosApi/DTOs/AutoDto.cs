@@ -2,20 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AutosApi.DTOs;
 
-public record AutoReadDto(
-    int Id,
-    string Marca,
-    string Modelo,
-    int Anio,
-    string TipoAuto,
-    int CantidadAsientos,
-    string Color,
-    decimal Precio,
-    bool Activo,
-    DateTime FechaCreacion);
-
-public class AutoWriteDto
+public class AutoDto
 {
+    public int? Id { get; set; }
+
     [Required, StringLength(50)]
     public string Marca { get; set; } = string.Empty;
 
@@ -38,4 +28,6 @@ public class AutoWriteDto
     public decimal Precio { get; set; }
 
     public bool Activo { get; set; } = true;
+
+    public DateTime? FechaCreacion { get; set; }
 }

@@ -1,5 +1,4 @@
-using AutosApi.Data;
-using Microsoft.EntityFrameworkCore;
+using AutosApi.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,8 +6,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddDbContext<AutosDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddScoped<IAutoRepository, AutoRepository>();
 
 builder.Services.AddCors(options =>
 {
